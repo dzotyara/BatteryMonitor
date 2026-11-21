@@ -1,6 +1,6 @@
 # BatteryMonitor
 
-English | [简体中文](README.md)
+[Русский](README.md) | English | [简体中文](README.zh-CN.md)
 
 ![1788878970188](image/README.en/1788878970188.png)
 
@@ -35,6 +35,7 @@ Only the following devices have been tested so far:
 | Logitech MX Master 4 + Bolt receiver                        | VID`0x046D` / PID `0xC548`, HID++ 2.0 `0x1004`                                       | Verified            |
 | Razer Mouse Dock Pro + Razer Basilisk V3 Pro 35K (Wireless) | VID`0x1532` / PID `0x00A4` (dock) + PID `0x00CD` (mouse)                             | Verified            |
 | MCHOSE A7 V2 Pro (wired)                                    | VID`0x3837` / PID `0x4018`; precise battery percentage and charging state              | Verified            |
+| Dareu A950 Wing (2.4 GHz) | Receiver `260D:1175`; [JS plugin](plugins/dareu/dareu-a950-wing.js) | Battery percentage verified |
 | Redmi Buds 5 Pro                                            | Xiaomi BLE beacon (CompanyId`0x038F` / Service UUID `0xFD2D`); left/right/case battery | Verified            |
 
 ## Theoretically Supported Devices
@@ -49,6 +50,7 @@ Besides the verified devices above, the code also contains adapter logic for som
 | ASUS ROG / TUF mice                                | VID`0x0B05`; Chakram, Gladius, Harpe, Keris, Pugio, Spatha, Strix, TUF, and related models in the built-in PID table                                           | Theoretical, unverified |
 | Logitech HID++ 2.0 receiver devices                | Bolt / Unifying / Nano / Lightspeed; battery features`0x1004` / `0x1000` / `0x1001`                                                                        | Theoretical, unverified |
 | MCHOSE A7 V2 series mice                           | Wired VID`0x3837` / PID `0x4018`, `0x4019`, `0x4021`, or `0x4023`; 1K/8K dongle PID `0x100A` / `0x100B`; 8K MagDock VID`0x5253` / PID `0x1020` | Partially verified      |
+| WLmouse Beast X Mini, Mini Pro, X Pro, X Max, X 8K and Sword X 8K | [JS plugin](plugins/wlmouse/wlmouse-beast-x-mini.js) for 2.4 GHz receivers `36A7:A885`, `A868`, `A870`, `A880`, `A883` and `A878`, respectively | Hardware test pending |
 | AirPods / Beats series                             | Apple Company ID`0x004C`, built-in Model ID table                                                                                                              | Theoretical, unverified |
 | Xiaomi / Redmi Buds series earbuds                 | Xiaomi BLE beacon (CompanyId`0x038F` / Service UUID `0xFD2D`); Redmi Buds 5 Pro verified, other models theoretical                                           | Partially verified      |
 | Xbox / XInput / Windows game controllers           | Microsoft VID`0x045E` or Windows controller interfaces                                                                                                         | Theoretical, unverified |
