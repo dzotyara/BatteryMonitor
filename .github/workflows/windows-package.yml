@@ -1,0 +1,49 @@
+name: Windows package
+
+on:
+  push:
+    branches: [build/windows-settings]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          arch: win64_msvc2022_64
+          modules: qtwebsockets
+      - name: Configure, build and package
+        shell: pwsh
+        env:
+          CL: /MP4
+        run: |
+          cmake -S . -B build -G 'Visual Studio 17 2022' -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build --config Release --parallel
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --install build --config Release --prefix "$PWD/package"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory portable | Out-Null
+          Copy-Item package/bin/* portable -Recurse -Exclude qt.conf
+          Copy-Item package/plugins/* portable -Recurse
+          if (Test-Path package/translations) { Copy-Item package/translations portable -Recurse }
+          "[Paths]`nPrefix=.`nPlugins=.`nTranslations=translations" |
+            Set-Content -LiteralPath portable/qt.conf -Encoding ascii
+          @('BatteryMonitor.exe', 'Qt6Core.dll', 'platforms/qwindows.dll',
+            'plugins/dareu/dareu-a950-wing.js', 'plugins/wlmouse/wlmouse-beast-x-mini.js') |
+            ForEach-Object {
+              if (!(Test-Path -LiteralPath "portable/$_")) { throw "Missing $_" }
+            }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BatteryMonitor-Windows-x64
+          path: portable/
+          if-no-files-found: error
+          retention-days: 7
