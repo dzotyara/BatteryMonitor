@@ -13,6 +13,8 @@ namespace
 constexpr auto kKeyRefreshInterval = "RefreshInterval";
 constexpr auto kKeyLanguage = "Language";
 constexpr auto kKeyTheme = "Theme";
+constexpr auto kKeyAlertCharacter = "alerts/character";
+constexpr auto kKeyAlertVoice = "alerts/voice";
 constexpr auto kKeyStaleRetentionSec = "StaleRetentionSec";
 constexpr auto kKeyHideUnpairedAirPods = "HideUnpairedAirPods";
 constexpr auto kKeyShowSystemBattery = "ShowSystemBattery";
@@ -83,6 +85,28 @@ QString AppSettings::theme()
 void AppSettings::setTheme(const QString &theme)
 {
     QSettings().setValue(kKeyTheme, theme);
+}
+
+AppSettings::AlertCharacter AppSettings::alertCharacter()
+{
+    return QSettings().value(kKeyAlertCharacter).toString() == QStringLiteral("yuki")
+        ? AlertCharacter::Yuki : AlertCharacter::Asuna;
+}
+
+void AppSettings::setAlertCharacter(AlertCharacter character)
+{
+    QSettings().setValue(kKeyAlertCharacter, character == AlertCharacter::Yuki
+        ? QStringLiteral("yuki") : QStringLiteral("asuna"));
+}
+
+bool AppSettings::alertVoiceEnabled()
+{
+    return QSettings().value(kKeyAlertVoice, false).toBool();
+}
+
+void AppSettings::setAlertVoiceEnabled(bool enabled)
+{
+    QSettings().setValue(kKeyAlertVoice, enabled);
 }
 
 int AppSettings::staleRetentionSec()

@@ -1,5 +1,7 @@
 <RCC>
     <qresource prefix="/">
         <file alias="icons/app.png">icon.png</file>
+        <file alias="mascot/asuna.png">low-battery.png</file>
+        <file alias="mascot/yuki.png">yuki.png</file>
     </qresource>
 </RCC>

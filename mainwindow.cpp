@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "ui_mainwindow.h"
 
+#include "src/LowBatteryPopup.h"
 #include "src/core/BatteryManager.h"
 #include "src/history/BatteryHistoryChart.h"
 #include "src/history/BatteryHistoryStore.h"
@@ -538,7 +539,12 @@ QString alertSettingsId(const BatteryDevice &device)
     if (!device.alertGroupId.empty()) {
         return QString::fromStdWString(device.alertGroupId);
     }
-    return QString::fromStdWString(device.id);
+    const auto id = QString::fromStdWString(device.id);
+    // The cable and 2.4 GHz receiver of the A950 Wing have separate USB IDs.
+    if (id.compare(QStringLiteral("js:dareu/dareu-a950-wing:260D:1193"), Qt::CaseInsensitive) == 0) {
+        return id.chopped(4) + QStringLiteral("1175");
+    }
+    return id;
 }
 } // namespace
 
@@ -940,6 +946,40 @@ void MainWindow::setupPages()
     addInfoRow(settingsGroupLayout, m_historyRetentionRowTitle, m_historyRetentionCombo);
     addInfoRow(settingsGroupLayout, m_startupRowTitle, m_startupCheck);
     settingsLayout->addWidget(settingsGroup);
+
+    m_alertSectionLabel = makeSectionLabel(tr("Low battery alerts"));
+    settingsLayout->addWidget(m_alertSectionLabel);
+    auto *alertGroup = makeInfoGroup();
+    auto *alertLayout = qobject_cast<QVBoxLayout *>(alertGroup->layout());
+    m_alertCharacterRowTitle = new QLabel(tr("Character"));
+    m_alertVoiceRowTitle = new QLabel(tr("Voice alert"));
+    m_alertCharacterCombo = new QComboBox();
+    m_alertCharacterCombo->setObjectName(QStringLiteral("settingsCombo"));
+    using AlertCharacter = AppSettings::AlertCharacter;
+    m_alertCharacterCombo->addItem(QIcon(LowBatteryPopup::portraitPath(AlertCharacter::Asuna)),
+                                   tr("Asuna"), static_cast<int>(AlertCharacter::Asuna));
+    m_alertCharacterCombo->addItem(QIcon(LowBatteryPopup::portraitPath(AlertCharacter::Yuki)),
+                                   tr("Yuki (original character)"), static_cast<int>(AlertCharacter::Yuki));
+    m_alertCharacterCombo->setCurrentIndex(m_alertCharacterCombo->findData(
+        static_cast<int>(AppSettings::alertCharacter())));
+    auto *alertVoiceCheck = new QCheckBox();
+    alertVoiceCheck->setChecked(AppSettings::alertVoiceEnabled());
+    addInfoRow(alertLayout, m_alertCharacterRowTitle, m_alertCharacterCombo);
+    addInfoRow(alertLayout, m_alertVoiceRowTitle, alertVoiceCheck);
+    settingsLayout->addWidget(alertGroup);
+    connect(m_alertCharacterCombo, &QComboBox::currentIndexChanged, this, [this](int index) {
+        const auto character = static_cast<AlertCharacter>(m_alertCharacterCombo->itemData(index).toInt());
+        AppSettings::setAlertCharacter(character);
+        if (m_lowBatteryPopup) {
+            m_lowBatteryPopup->setCharacter(character);
+        }
+    });
+    connect(alertVoiceCheck, &QCheckBox::toggled, this, [this](bool enabled) {
+        AppSettings::setAlertVoiceEnabled(enabled);
+        if (!enabled && m_lowBatteryPopup) {
+            m_lowBatteryPopup->stopVoice();
+        }
+    });
 
     // —— WebSocket RPC 服务配置 ——
     m_connectionsSectionLabel = makeSectionLabel(tr("Connections"));
@@ -1983,6 +2023,11 @@ void MainWindow::retranslateUi()
     if (m_languageRowTitle) m_languageRowTitle->setText(tr("Language"));
     if (m_themeRowTitle) m_themeRowTitle->setText(tr("Theme"));
     if (m_startupRowTitle) m_startupRowTitle->setText(tr("Start with Windows"));
+    m_alertSectionLabel->setText(tr("Low battery alerts"));
+    m_alertCharacterRowTitle->setText(tr("Character"));
+    m_alertVoiceRowTitle->setText(tr("Voice alert"));
+    m_alertCharacterCombo->setItemText(0, tr("Asuna"));
+    m_alertCharacterCombo->setItemText(1, tr("Yuki (original character)"));
     if (m_staleRetentionRowTitle) m_staleRetentionRowTitle->setText(tr("Stale retention"));
     if (m_hideUnpairedAirPodsRowTitle) m_hideUnpairedAirPodsRowTitle->setText(tr("Hide unpaired earbuds"));
     if (m_showSystemBatteryRowTitle) m_showSystemBatteryRowTitle->setText(tr("Show system battery"));
@@ -2465,6 +2510,22 @@ void MainWindow::updateTray(const QList<BatteryDevice> &devices)
 
 void MainWindow::notifyLowBattery(const QList<BatteryDevice> &devices)
 {
+    QSet<QString> poweredAlerts;
+    for (const auto &device : devices) {
+        const bool cablePowered = device.wired && device.type != BatteryDevice::Type::Xbox;
+        if (device.connected && !device.stale &&
+            (device.charging || cablePowered || device.externalPower)) {
+            poweredAlerts.insert(alertSettingsId(device));
+        }
+    }
+    for (auto it = m_activeLowBatteryAlerts.begin(); it != m_activeLowBatteryAlerts.end();) {
+        if (poweredAlerts.contains(it.key()) || !DeviceSettings::alertEnabled(it.key())) {
+            it = m_activeLowBatteryAlerts.erase(it);
+        } else {
+            ++it;
+        }
+    }
+
     // —— 第一步：确定当前哪些设备“低于阈值”，同时拿到每台设备的策略 ——
     // currentLow: 本轮刷新中，达到提醒条件的设备集合（启用 alert 且电量 ≤ 阈值）。
     // 同时为每台设备读取策略，下面会按策略分流决定是否真的弹通知。
@@ -2476,7 +2537,7 @@ void MainWindow::notifyLowBattery(const QList<BatteryDevice> &devices)
             continue;
         }
         const QString alertId = alertSettingsId(device);
-        if (!DeviceSettings::alertEnabled(alertId)) {
+        if (poweredAlerts.contains(alertId) || !DeviceSettings::alertEnabled(alertId)) {
             continue;
         }
         const int threshold = DeviceSettings::lowBatteryThreshold(alertId);
@@ -2503,6 +2564,8 @@ void MainWindow::notifyLowBattery(const QList<BatteryDevice> &devices)
         }
     }
 
+    QStringList alerts;
+    bool newAlert = false;
     // —— 第三步：对仍处于低电量的设备，按各自策略决定是否弹通知 ——
     for (const auto &device : devices) {
         const QString alertId = alertSettingsId(device);
@@ -2542,14 +2605,26 @@ void MainWindow::notifyLowBattery(const QList<BatteryDevice> &devices)
         }
 
         if (shouldNotify) {
-            const QIcon notificationIcon = drawBatteryIcon(
-                device.level,
-                iconPercentForDevice(device),
-                64);
-            m_tray->showMessage(
-                tr("Low Battery"),
-                tr("%1: %2").arg(deviceDisplayName(device), batteryText(device)),
-                notificationIcon, 4000);
+            const auto alert = tr("%1: %2").arg(deviceDisplayName(device), batteryText(device));
+            alerts.append(alert);
+            newAlert = !m_activeLowBatteryAlerts.contains(alertId) || newAlert;
+            m_activeLowBatteryAlerts.insert(alertId, alert);
+        }
+    }
+
+    if (!m_lowBatteryPopup && !m_activeLowBatteryAlerts.isEmpty()) {
+        m_lowBatteryPopup = std::make_unique<LowBatteryPopup>();
+    }
+    auto activeAlerts = m_activeLowBatteryAlerts.values();
+    activeAlerts.sort();
+    if (m_lowBatteryPopup) {
+        const bool shown = m_lowBatteryPopup->showAlerts(activeAlerts);
+        if (newAlert && AppSettings::alertVoiceEnabled()) {
+            m_lowBatteryPopup->announce();
+        }
+        if (!shown && !alerts.isEmpty()) {
+            m_tray->showMessage(tr("Low Battery"), alerts.join(QLatin1Char('\n')),
+                                QSystemTrayIcon::Warning, 4000);
         }
     }
 }

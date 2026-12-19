@@ -31,6 +31,12 @@
 class AppSettings
 {
 public:
+    enum class AlertCharacter { Asuna, Yuki };
+    static AlertCharacter alertCharacter();
+    static void setAlertCharacter(AlertCharacter character);
+    static bool alertVoiceEnabled();
+    static void setAlertVoiceEnabled(bool enabled);
+
     // —— 刷新间隔（毫秒）——
     static int refreshInterval();
     static void setRefreshInterval(int msec);

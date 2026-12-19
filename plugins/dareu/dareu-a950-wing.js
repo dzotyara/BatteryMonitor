@@ -1,8 +1,9 @@
 // @min-host-version: 1.4
-// Dareu A950 Wing / Air, 2.4 GHz receiver. Read-only battery request.
+// Dareu A950 Wing / Air, 2.4 GHz receiver and USB cable. Read-only battery request.
 // https://github.com/Tsifrokayf/Device-Battery-Tray/blob/f093712853f79d8aa54ba6f58d50f7e4bb38fc00/lamzu_tray.py
 
 const REPORT_LENGTH = 17;
+const WIRED_PID = 0x1193;
 const BATTERY_REQUEST = [0x08, 0x04, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x49];
 
 export function Name() {
@@ -14,7 +15,7 @@ export function VendorId() {
 }
 
 export function ProductId() {
-    return 0x1175;
+    return [0x1175, WIRED_PID];
 }
 
 export function GetBattery() {
@@ -32,7 +33,8 @@ export function GetBattery() {
             }
             const checksum = reply.reduce((sum, byte) => sum + byte, 0) & 0xFF;
             if (checksum === 0x55) {
-                return { name: Name(), percentage: reply[6], charging: reply[7] === 1 };
+                return { name: Name(), percentage: reply[6], charging: reply[7] === 1,
+                         wired: device.productId() === WIRED_PID };
             }
         }
     } catch {

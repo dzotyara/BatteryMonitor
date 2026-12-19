@@ -10,6 +10,8 @@
 #include <QSet>
 #include <QString>
 
+#include <memory>
+
 QT_BEGIN_NAMESPACE
 namespace Ui {
 class MainWindow;
@@ -19,6 +21,7 @@ QT_END_NAMESPACE
 class BatteryManager;
 class BatteryHistoryChart;
 class BatteryHistoryStore;
+class LowBatteryPopup;
 class RpcServer;
 class PluginUpdater;
 class QSystemTrayIcon;
@@ -144,6 +147,8 @@ private:
     BatteryManager *m_manager;
     BatteryHistoryStore *m_historyStore = nullptr;
     QSystemTrayIcon *m_tray = nullptr;
+    std::unique_ptr<LowBatteryPopup> m_lowBatteryPopup;
+    QHash<QString, QString> m_activeLowBatteryAlerts;
     QAction *m_toggleAction = nullptr;
     QAction *m_refreshAction = nullptr;
     QAction *m_settingsAction = nullptr;
@@ -223,6 +228,10 @@ private:
     QLabel *m_languageRowTitle = nullptr;
     QLabel *m_themeRowTitle = nullptr;
     QLabel *m_startupRowTitle = nullptr;
+    QLabel *m_alertSectionLabel = nullptr;
+    QLabel *m_alertCharacterRowTitle = nullptr;
+    QLabel *m_alertVoiceRowTitle = nullptr;
+    QComboBox *m_alertCharacterCombo = nullptr;
     QLabel *m_staleRetentionRowTitle = nullptr;
     QLabel *m_hideUnpairedAirPodsRowTitle = nullptr;
     QLabel *m_showSystemBatteryRowTitle = nullptr;

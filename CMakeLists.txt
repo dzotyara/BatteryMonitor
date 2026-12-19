@@ -108,6 +108,8 @@ qt_add_executable(BatteryMonitor
     mainwindow.cpp
     mainwindow.h
     mainwindow.ui
+    src/LowBatteryPopup.cpp
+    src/LowBatteryPopup.h
     # 核心抽象层（BatteryDevice / IBatteryProvider / BatteryManager）。
     src/core/BatteryDevice.h
     src/core/IBatteryProvider.h
@@ -188,7 +190,7 @@ target_include_directories(BatteryMonitor PRIVATE ${_winrt_include_dir})
 # setupapi: ClassicBluetoothProvider 的 SetupDi 调用;
 # shell32: SHGetKnownFolderPath (Logger 解析 %APPDATA%)。
 # hid: HidD_GetPreparsedData / HidP_GetCaps（AulaHidProvider 查询设备报告长度）。
-target_link_libraries(BatteryMonitor PRIVATE windowsapp XInput setupapi shell32 hid)
+target_link_libraries(BatteryMonitor PRIVATE windowsapp XInput setupapi shell32 hid sapi ole32)
 
 # —— hidapi（AulaHidProvider 读取 AULA 2.4G 键盘/鼠标电量）——
 # external/hidapi 内为预编译的 Windows 二进制（hidapi.dll/.lib/.h，v0.15.0）。
