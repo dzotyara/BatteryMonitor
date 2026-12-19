@@ -1243,7 +1243,8 @@ void MainWindow::setupConnections()
 
     connect(m_toggleAction, &QAction::triggered, this, &MainWindow::onToggleVisible);
     connect(m_refreshAction, &QAction::triggered, this, &MainWindow::onRefreshClicked);
-    connect(m_settingsAction, &QAction::triggered, this, &MainWindow::showSettingsPage);
+    connect(m_settingsAction, &QAction::triggered, this, &MainWindow::showSettingsPage,
+            Qt::QueuedConnection);
     connect(m_quitAction, &QAction::triggered, this, &MainWindow::onQuit);
 }
 
@@ -1682,6 +1683,12 @@ void MainWindow::showSettingsPage()
     if (m_stack && m_settingsScrollArea) {
         m_stack->setCurrentWidget(m_settingsScrollArea);
         m_settingsScrollArea->verticalScrollBar()->setValue(0);
+        if (isHidden() || isMinimized()) {
+            setWindowState(windowState() & ~Qt::WindowMinimized);
+            show();
+        }
+        raise();
+        activateWindow();
     }
 }
 
