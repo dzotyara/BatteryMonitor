@@ -70,6 +70,9 @@ struct BatteryDevice
     //   Xbox: -1 表示“无精确值”（XInput 离散档位），增强路径拿到精确值时填 0-100。
     int percentage = -1;
 
+    // Measured voltage for devices that expose battery bands. Zero means unavailable.
+    int batteryMillivolts = 0;
+
     // 区间电量的上界（不含），-1 表示该设备上报的是精确百分比。
     // 仅按档位上报的设备填写（目前是 DualSense 的 10% 分档）：
     //   percentage=80, percentageUpper=90 表示真实电量落在 [80, 90)，
@@ -160,6 +163,7 @@ inline bool sameDisplayContent(const BatteryDevice &a, const BatteryDevice &b)
            a.name == b.name && a.type == b.type &&
            a.subType == b.subType && a.percentage == b.percentage &&
            a.percentageUpper == b.percentageUpper &&
+           a.batteryMillivolts == b.batteryMillivolts &&
            a.level == b.level && a.leftPercent == b.leftPercent &&
            a.rightPercent == b.rightPercent && a.casePercent == b.casePercent &&
            a.charging == b.charging && a.leftCharging == b.leftCharging &&

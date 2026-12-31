@@ -146,6 +146,11 @@ QString batteryText(const BatteryDevice &device)
         }
         return text;
     }
+    if (device.batteryMillivolts > 0) {
+        const int bars = static_cast<int>(device.level) - static_cast<int>(BatteryLevel::Empty);
+        return QStringLiteral("%1/3 · %2 V").arg(bars)
+            .arg(device.batteryMillivolts / 1000.0, 0, 'f', 2);
+    }
     return levelText(device.level);
 }
 

@@ -13,6 +13,7 @@
 #include "src/providers/bluetooth/XiaomiBudsProvider.h"
 #include "src/providers/hid/AulaHidProvider.h"
 #include "src/providers/hid/VgnHidProvider.h"
+#include "src/providers/hid/ZowieHidProvider.h"
 #include "src/providers/xbox/XboxProvider.h"
 #include "src/providers/system/SystemBatteryProvider.h"
 #include "src/rpc/RpcServer.h"
@@ -285,6 +286,7 @@ int main(int argc, char *argv[])
     manager.addProvider(std::make_unique<MchoseHidProvider>());
     manager.addProvider(std::make_unique<RazerHidProvider>());
     manager.addProvider(std::make_unique<VgnHidProvider>());
+    manager.addProvider(std::make_unique<ZowieHidProvider>());
     manager.addProvider(std::make_unique<DualSenseHidProvider>());
 
     // JS 插件：把 .js 文件放进 exe 同级 plugins/ 目录即可新增

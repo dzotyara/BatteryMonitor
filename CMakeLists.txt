@@ -93,6 +93,9 @@ set(APP_PROVIDER_FILES
     src/providers/hid/MchoseHidProvider.h
     src/providers/hid/VgnHidProvider.cpp
     src/providers/hid/VgnHidProvider.h
+    src/providers/hid/ZowieDwProtocol.h
+    src/providers/hid/ZowieHidProvider.cpp
+    src/providers/hid/ZowieHidProvider.h
     src/providers/hid/RazerHidProvider.cpp
     src/providers/hid/RazerHidProvider.h
     src/providers/hid/DualSenseHidProvider.cpp

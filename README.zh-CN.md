@@ -50,6 +50,7 @@ BatteryMonitor 是一个 Windows 桌面电量监控工具，用来在一个窗�
 | ASUS ROG / TUF 鼠标                  | VID`0x0B05`；Chakram、Gladius、Harpe、Keris、Pugio、Spatha、Strix、TUF 等型号，代码内置 PID 表                                                             | 理论支持，未验证 |
 | Logitech HID++ 2.0 接收器设备        | Bolt / Unifying / Nano / Lightspeed；电池 Feature`0x1004` / `0x1000` / `0x1001`                                                                        | 理论支持，未验证 |
 | MCHOSE A7 V2 系列鼠标                | 有线 VID`0x3837` / PID `0x4018`、`0x4019`、`0x4021`、`0x4023`；1K/8K Dongle PID `0x100A` / `0x100B`；8K MagDock VID`0x5253` / PID `0x1020` | 部分验证         |
+| ZOWIE EC2-DW | 内置 EC2-DW 配置，支持单个 DW 共用的 4K 接收器 `04A5:800A`（8507/8511），鼠标固件 2524/2526。仅显示缓存电压及估算档位，无精确百分比或充电状态。 | 待真机验证 |
 | WLmouse Beast X Mini、Mini Pro、X Pro、X Max、X 8K 和 Sword X 8K | [JS 插件](plugins/wlmouse/wlmouse-beast-x-mini.js)支持对应的 2.4 GHz 接收器 `36A7:A885`、`A868`、`A870`、`A880`、`A883` 和 `A878` | 待真机验证 |
 | AirPods / Beats 系列                 | Apple Company ID`0x004C`，代码内置 Model ID 表                                                                                                             | 理论支持，未验证 |
 | 小米 / Redmi Buds 系列耳机           | 小米 BLE 广播（CompanyId`0x038F` / Service UUID `0xFD2D`），已验证 Redmi Buds 5 Pro，其它型号理论支持                                                    | 部分验证         |
