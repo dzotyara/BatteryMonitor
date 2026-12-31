@@ -2555,6 +2555,10 @@ void MainWindow::notifyLowBattery(const QList<BatteryDevice> &devices)
         const int threshold = DeviceSettings::lowBatteryThreshold(alertId);
         if (isAtOrBelowThreshold(device, threshold)) {
             currentLow.insert(alertId);
+        } else if (device.connected && device.batteryMillivolts > 0) {
+            // DW has no charging flag. Clear a latched alert on the first
+            // fresh reading above the threshold, never on a timeout.
+            m_activeLowBatteryAlerts.remove(alertId);
         }
     }
 
@@ -2616,10 +2620,13 @@ void MainWindow::notifyLowBattery(const QList<BatteryDevice> &devices)
             }
         }
 
-        if (shouldNotify) {
+        const bool active = m_activeLowBatteryAlerts.contains(alertId);
+        if (shouldNotify || (active && device.batteryMillivolts > 0)) {
             const auto alert = tr("%1: %2").arg(deviceDisplayName(device), batteryText(device));
-            alerts.append(alert);
-            newAlert = !m_activeLowBatteryAlerts.contains(alertId) || newAlert;
+            if (shouldNotify) {
+                alerts.append(alert);
+                newAlert = !active || newAlert;
+            }
             m_activeLowBatteryAlerts.insert(alertId, alert);
         }
     }
